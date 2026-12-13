@@ -1,8 +1,13 @@
+import os
+
 from ulinzipro_ai import Client, governed, PermissionDenied
 
 client = Client(
-    api_key="1|yCf2NRDfVUY7348mFYUej9rZFveHPIxp5dUgs8Hda0a89393",
-    base_url="http://127.0.0.1:8000/api/ai",
+    api_key=os.environ["ULINZIPRO_AI_API_KEY"],
+    base_url=os.getenv(
+        "ULINZIPRO_AI_BASE_URL",
+        "http://127.0.0.1:8000/api/ai",
+    ),
 )
 
 
@@ -14,7 +19,7 @@ def search_web(query):
 
 @governed(client, agent_id=2, action="tool.invoke", target="code.execute")
 def execute_code(code):
-    print(f"  [executed] execute_code({code!r})")  # Should NEVER print
+    print(f"  [executed] execute_code({code!r})")
     return "executed"
 
 
@@ -24,8 +29,8 @@ print(f"  Result: {result}\n")
 
 print("Test 2: denied action (code.execute)")
 try:
-    execute_code("rm -rf /")
-    print("  ERROR: should have been blocked!")
+    execute_code("test input")
+    raise AssertionError("The denied action was not blocked.")
 except PermissionDenied as e:
     print(f"  Blocked correctly: {e}\n")
 
@@ -36,8 +41,8 @@ with client.governed(agent_id=2, action="tool.invoke", target="web.search"):
 print("Test 4: context manager (denied)")
 try:
     with client.governed(agent_id=2, action="tool.invoke", target="code.execute"):
-        print("  ERROR: should have been blocked!")
+        raise AssertionError("The denied context manager was not blocked.")
 except PermissionDenied as e:
     print(f"  Blocked correctly: {e}\n")
 
-print("All tests passed")
+print("All integration tests passed")
